@@ -19,6 +19,34 @@ export const brand = {
     accentText: "#0e0f11",
     warn: "#ffb547",
   },
+  // Monthly packages shown after the assessment. PLACEHOLDER prices: set the coach's real ones.
+  // `for` = the assessment's "What are you looking for?" answers this package suits best.
+  packages: [
+    {
+      id: "plan",
+      name: "Plan",
+      price: 39,
+      blurb: "Your own plan, updated monthly.",
+      features: ["Personal training plan", "Video demo for every exercise", "Calorie & protein targets", "Monthly plan update"],
+      for: ["plan"],
+    },
+    {
+      id: "coached",
+      name: "Coached",
+      price: 89,
+      blurb: "The plan plus a coach in your corner every week.",
+      features: ["Everything in Plan", "Weekly check-in & adjustments", "Form checks on your videos", "Chat with your coach"],
+      for: ["checkins", "unsure"],
+    },
+    {
+      id: "elite",
+      name: "Elite",
+      price: 179,
+      blurb: "Full coaching with live sessions.",
+      features: ["Everything in Coached", "2 live sessions a month", "Priority replies", "Nutrition deep-dive"],
+      for: ["live"],
+    },
+  ],
   // Shown in the privacy notice. Fill in before going live.
   legal: {
     controller: "PEAKFORM Coaching (sole trader)",

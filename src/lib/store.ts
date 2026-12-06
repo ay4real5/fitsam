@@ -166,6 +166,40 @@ export async function setStatus(id: string, status: Status): Promise<void> {
   }
 }
 
+/**
+ * Extra facts about a person after the assessment (package picked, payment).
+ * Kept inside `answers` under keys starting with "_" so no table change is needed.
+ * The question list never uses "_" keys, so they never show as answers.
+ */
+export type Meta = {
+  _package?: string; // package they picked
+  _pickedAt?: string;
+  _paid?: { package: string; at: string; session: string };
+};
+
+export async function addMeta(id: string, patch: Meta, status?: Status): Promise<void> {
+  const sub = await getSubmission(id);
+  if (!sub) return;
+  const answers = { ...sub.answers, ...patch } as Answers;
+  if (usingSupabase) {
+    await sb(`/rest/v1/${TABLE}?id=eq.${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json", Prefer: "return=minimal" },
+      body: JSON.stringify(status ? { answers, status } : { answers }),
+    });
+    return;
+  }
+  const all = await localAll();
+  const s = all.find((x) => x.id === id);
+  if (s) {
+    s.answers = answers;
+    if (status) s.status = status;
+    await localSave(all);
+  }
+}
+
+export const metaOf = (s: Submission) => s.answers as unknown as Meta;
+
 /** Erases a submission and its photos (UK GDPR right to erasure). */
 export async function deleteSubmission(id: string): Promise<void> {
   if (!isId(id)) return;

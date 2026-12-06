@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireCoach } from "@/lib/auth";
-import { getSubmission, STATUSES, STATUS_LABEL } from "@/lib/store";
+import { getSubmission, metaOf, STATUSES, STATUS_LABEL } from "@/lib/store";
+import { brand } from "@/lib/brand";
+import { planPath } from "@/lib/linktoken";
 import { STEPS, isShown, labelFor, type Field, type Answers } from "@/lib/questions";
 import { showHeight, showLength, showWeight } from "@/lib/units";
 import { when, whatsappLink } from "@/lib/contact";
@@ -30,6 +32,8 @@ export default async function Assessment({ params }: PageProps<"/coach/[id]">) {
   if (!s) notFound();
   const a = s.answers;
   const wa = whatsappLink(s.phone);
+  const meta = metaOf(s);
+  const pkgName = (pid?: string) => brand.packages.find((p) => p.id === pid)?.name ?? pid;
 
   return (
     <main className="mx-auto w-full max-w-3xl px-4 py-5">
@@ -47,6 +51,21 @@ export default async function Assessment({ params }: PageProps<"/coach/[id]">) {
         </div>
       )}
 
+      {(meta._paid || meta._package) && (
+        <div className="mt-4 rounded-2xl border border-accent/60 bg-accent/10 p-4 text-sm">
+          {meta._paid ? (
+            <p>
+              <b className="text-accent">Paid ✓</b> {pkgName(meta._paid.package)} on {when(meta._paid.at)}
+            </p>
+          ) : (
+            <p>
+              <b>Picked {pkgName(meta._package)}</b>{meta._pickedAt ? ` on ${when(meta._pickedAt)}` : ""}, not paid yet. Send
+              them a payment link or follow up.
+            </p>
+          )}
+        </div>
+      )}
+
       <div className="mt-4 flex flex-wrap gap-2">
         {wa && (
           <a href={wa} target="_blank" rel="noreferrer" className="btn !py-2.5">
@@ -58,6 +77,9 @@ export default async function Assessment({ params }: PageProps<"/coach/[id]">) {
         </a>
         <a href={`tel:${s.phone.replace(/[^\d+]/g, "")}`} className="btn btn-ghost !py-2.5">
           Call
+        </a>
+        <a href={planPath(s.id)} target="_blank" rel="noreferrer" className="btn btn-ghost !py-2.5">
+          Their starter week
         </a>
       </div>
 

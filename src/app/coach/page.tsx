@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { requireCoach } from "@/lib/auth";
-import { listSubmissions, STATUSES, STATUS_LABEL, usingSupabase, type Status } from "@/lib/store";
+import { listSubmissions, metaOf, STATUSES, STATUS_LABEL, usingSupabase, type Status } from "@/lib/store";
 import { STEPS, labelFor } from "@/lib/questions";
 import { when } from "@/lib/contact";
 import { Logo } from "@/components/Logo";
@@ -64,7 +64,10 @@ export default async function CoachHome({ searchParams }: PageProps<"/coach">) {
               </div>
               <div className="text-right text-xs text-muted">
                 <p>{when(s.created_at)}</p>
-                <p>{STATUS_LABEL[s.status]}</p>
+                <p>
+                  {metaOf(s)._paid ? <span className="font-semibold text-accent">Paid · </span> : metaOf(s)._package ? "Picked a plan · " : ""}
+                  {STATUS_LABEL[s.status]}
+                </p>
               </div>
             </Link>
           </li>

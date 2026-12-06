@@ -106,13 +106,14 @@ export default function AssessmentForm() {
       const res = await fetch("/api/submit", { method: "POST", body });
       const data = (await res.json().catch(() => ({}))) as {
         ok?: boolean;
+        next?: string;
         message?: string;
         errors?: Record<string, string>;
       };
       if (res.ok && data.ok) {
         localStorage.removeItem(SAVE_KEY);
         sessionStorage.setItem("assessment-name", String(answers.firstName ?? ""));
-        router.push("/thanks");
+        router.push(data.next && data.next.startsWith("/plan/") ? data.next : "/thanks");
         return;
       }
       if (data.errors && Object.keys(data.errors).length) {

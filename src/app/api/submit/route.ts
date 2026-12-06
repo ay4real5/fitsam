@@ -1,6 +1,7 @@
 import { cleanAnswers, healthFlag } from "@/lib/questions";
 import { createSubmission, PHOTO_SLOTS, type PhotoFile } from "@/lib/store";
 import { notifyCoach } from "@/lib/email";
+import { planPath } from "@/lib/linktoken";
 
 const MAX_PHOTO_BYTES = 2 * 1024 * 1024; // the form shrinks photos to ~300 KB first
 
@@ -73,7 +74,7 @@ export async function POST(req: Request) {
     );
     const site = process.env.SITE_URL?.replace(/\/$/, "") || new URL(req.url).origin;
     await notifyCoach(sub, site).catch((e) => console.error("[notify]", e));
-    return Response.json({ ok: true });
+    return Response.json({ ok: true, next: planPath(sub.id) });
   } catch (e) {
     console.error("[submit]", e);
     return Response.json(
