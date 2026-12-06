@@ -265,7 +265,7 @@ export const STEPS: Step[] = [
       },
       {
         id: "consentMarketing", type: "consent",
-        label: "Send me tips and offers by email (optional, unsubscribe any time).",
+        label: "Send me tips and offers by email. Unsubscribe any time.",
       },
     ],
   },
