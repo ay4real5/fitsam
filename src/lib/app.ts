@@ -15,6 +15,7 @@ export type Client = {
   program: Program;
   link_version: number;
   last_seen: string | null;
+  squad_id?: string | null;
 };
 
 export type SetLog = { kg: number | null; reps: number | null };
@@ -38,7 +39,7 @@ export type CheckinData = {
 export type Log<D = unknown> = {
   id: string;
   client_id: string;
-  kind: "workout" | "habits" | "checkin";
+  kind: "workout" | "habits" | "checkin" | "formcheck";
   day: string;
   data: D;
   reviewed: boolean;
@@ -60,6 +61,12 @@ export function ukDay(d = new Date()): string {
 }
 
 const dayMs = 86_400_000;
+
+/** The Monday of this UK week, as YYYY-MM-DD. */
+export function mondayOf(today = ukDay()): string {
+  const dow = (new Date(`${today}T12:00:00Z`).getUTCDay() + 6) % 7;
+  return ukDay(new Date(Date.parse(`${today}T12:00:00Z`) - dow * dayMs));
+}
 const daysBetween = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / dayMs);
 
 export function programFrom(sub: Submission): Program {
@@ -162,9 +169,7 @@ export function statsFrom(sub: Submission, logs: Log[]): Stats {
   const checkins = logs.filter((l) => l.kind === "checkin") as Log<CheckinData>[];
   const weeklyTarget = Math.min(Number(sub.answers.days) || 3, 6);
 
-  // Week starts Monday.
-  const dow = (new Date(`${today}T12:00:00Z`).getUTCDay() + 6) % 7;
-  const monday = ukDay(new Date(Date.parse(`${today}T12:00:00Z`) - dow * dayMs));
+  const monday = mondayOf(today); // week starts Monday
   const workoutsThisWeek = workouts.filter((w) => w.day >= monday).length;
 
   const active = new Set(

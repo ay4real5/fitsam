@@ -3,6 +3,9 @@ import { brand } from "@/lib/brand";
 import { requireClient } from "@/lib/clientauth";
 import { logsFor, nextSession, statsFrom, touchClient, ukDay, messagesFor, type HabitData, type Log } from "@/lib/app";
 import HabitToggles from "@/components/HabitToggles";
+import PushButton from "@/components/PushButton";
+import { getSquad, liveFor, liveWhen, squadBoard, upcomingLive, type Live } from "@/lib/social";
+import { listSubmissions } from "@/lib/store";
 
 export const instant = false;
 
@@ -10,6 +13,9 @@ function greeting(): string {
   const h = Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hour12: false, timeZone: "Europe/London" }).format(new Date()));
   return h < 12 ? "Morning" : h < 18 ? "Afternoon" : "Evening";
 }
+
+const liveSoon = (l: Live) => Date.parse(l.starts_at) - Date.now() < 15 * 60_000;
+const within7Days = (l: Live) => Date.parse(l.starts_at) - Date.now() < 7 * 86_400_000;
 
 export default async function Today({ searchParams }: PageProps<"/app">) {
   const { client, sub } = await requireClient();
@@ -25,6 +31,10 @@ export default async function Today({ searchParams }: PageProps<"/app">) {
   const t = client.program.targets;
   const first = String(sub.answers.firstName ?? "");
   const ring = Math.min(1, stats.workoutsThisWeek / stats.weeklyTarget);
+  const live = liveFor(await upcomingLive(), client).filter(within7Days)[0];
+  const squad = client.squad_id ? await getSquad(client.squad_id) : null;
+  const board = squad ? await squadBoard(squad, new Map((await listSubmissions()).map((s) => [s.id, s]))) : null;
+  const myRank = board ? board.rows.findIndex((r) => r.id === client.id) + 1 : 0;
 
   return (
     <main className="mx-auto w-full max-w-xl space-y-6 px-4">
@@ -69,6 +79,20 @@ export default async function Today({ searchParams }: PageProps<"/app">) {
         </Link>
       )}
 
+      {live && (
+        <section className="flex items-center gap-3 rounded-2xl border border-accent bg-accent/10 p-4">
+          <span className="text-2xl" aria-hidden="true">🔴</span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-xs font-semibold uppercase tracking-widest text-accent">{liveSoon(live) ? "Live now" : "Live class"}</span>
+            <b>{live.title}</b>
+            <span className="block text-sm text-muted">{liveWhen(live.starts_at)} · {live.minutes} min</span>
+          </span>
+          <a href={live.link} target="_blank" rel="noreferrer" className={`btn !px-4 !py-2 text-sm ${liveSoon(live) ? "" : "btn-ghost"}`}>
+            Join
+          </a>
+        </section>
+      )}
+
       <section className="overflow-hidden rounded-3xl border border-line bg-surface">
         <div
           className="p-5"
@@ -104,6 +128,21 @@ export default async function Today({ searchParams }: PageProps<"/app">) {
         ]}
       />
 
+      <div className="grid grid-cols-2 gap-2">
+        <Link href="/app/form" className="rounded-2xl border border-line bg-surface p-4">
+          <span className="text-2xl" aria-hidden="true">📹</span>
+          <b className="mt-1 block">Form check</b>
+          <span className="text-xs text-muted">Camera counts reps & checks form</span>
+        </Link>
+        <Link href="/app/squad" className="rounded-2xl border border-line bg-surface p-4">
+          <span className="text-2xl" aria-hidden="true">👥</span>
+          <b className="mt-1 block">{squad ? squad.name : "Squad"}</b>
+          <span className="text-xs text-muted">
+            {board && myRank ? `You're #${myRank} · team ${board.total}/${squad!.goal}` : "Train with others"}
+          </span>
+        </Link>
+      </div>
+
       {stats.checkinDue && (
         <Link href="/app/checkin" className="flex items-center gap-3 rounded-2xl border border-warn/50 bg-warn/10 p-4">
           <span className="text-2xl">📋</span>
@@ -124,6 +163,7 @@ export default async function Today({ searchParams }: PageProps<"/app">) {
           </p>
         </section>
       )}
+      <PushButton who="client" what="Reminders, live classes and messages from your coach." />
     </main>
   );
 }

@@ -7,6 +7,8 @@ const TABS = [
   ["/coach", "Today"],
   ["/coach/leads", "Leads"],
   ["/coach/clients", "Clients"],
+  ["/coach/squads", "Squads"],
+  ["/coach/live", "Live"],
   ["/coach/videos", "Videos"],
 ] as const;
 

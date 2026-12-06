@@ -6,6 +6,11 @@ import { endSession, passwordMatches, requireCoach, startSession } from "@/lib/a
 import { deleteSubmission, getSubmission, setStatus, type Status } from "@/lib/store";
 import { createClient, getClient, markRead, markReviewed, sendMessage, setProgram, type Program } from "@/lib/app";
 import { removeClientEverywhere, update } from "@/lib/db";
+import { pushClient } from "@/lib/push";
+import { createLive, createSquad, deleteLive, deleteSquad, getSquad, jitsiLink, liveWhen, setSquad, ukLocalToIso } from "@/lib/social";
+import { listClients, logsFor, messagesFor, statsFrom, videoMap, type CheckinData, type Log, type WorkoutData } from "@/lib/app";
+import { draftPlan, draftReply } from "@/lib/ai";
+import { after } from "next/server";
 
 // Slow down password guessing: 10 tries per 15 minutes per server instance.
 let tries: number[] = [];
@@ -96,8 +101,15 @@ export async function saveProgram(id: string, program: Program): Promise<{ ok: b
 export async function coachSend(form: FormData) {
   await requireCoach();
   const id = String(form.get("id"));
-  await sendMessage(id, "coach", String(form.get("body") ?? ""));
+  const body = String(form.get("body") ?? "").trim();
+  await sendMessage(id, "coach", body);
   await markRead(id, "client");
+  if (body) after(() => pushClient(id, { title: "💬 Your coach", body: body.slice(0, 140), url: "/app/chat", tag: "chat" }));
+  const log = form.get("log");
+  if (log) {
+    await markReviewed(String(log));
+    revalidatePath("/coach");
+  }
   revalidatePath(`/coach/${id}`);
   revalidatePath("/coach");
 }
@@ -108,4 +120,78 @@ export async function reviewCheckin(form: FormData) {
   revalidatePath("/coach");
   const id = form.get("id");
   if (id) revalidatePath(`/coach/${id}`);
+}
+
+// ---------- squads ----------
+export async function addSquad(form: FormData) {
+  await requireCoach();
+  await createSquad(String(form.get("name") ?? ""), Number(form.get("goal")));
+  revalidatePath("/coach/squads");
+}
+
+export async function removeSquad(form: FormData) {
+  await requireCoach();
+  await deleteSquad(String(form.get("squad")));
+  revalidatePath("/coach/squads");
+}
+
+export async function assignSquad(form: FormData) {
+  await requireCoach();
+  const id = String(form.get("id"));
+  const squad = String(form.get("squad") ?? "");
+  if (squad && !(await getSquad(squad))) return;
+  await setSquad(id, squad || null);
+  revalidatePath("/coach/squads");
+  if (squad) after(() => pushClient(id, { title: "👥 You're in a squad!", body: "Train together, climb the board, cheer each other on.", url: "/app/squad" }));
+}
+
+// ---------- live sessions ----------
+export async function addLive(_prev: { error: string }, form: FormData): Promise<{ error: string }> {
+  await requireCoach();
+  const title = String(form.get("title") ?? "").trim().slice(0, 80);
+  const starts = ukLocalToIso(String(form.get("when") ?? ""));
+  const minutes = Math.max(5, Math.min(240, Number(form.get("minutes")) || 45));
+  const audience = String(form.get("audience") || "all");
+  let link = String(form.get("link") ?? "").trim();
+  if (!title) return { error: "Give it a title." };
+  if (!starts) return { error: "Pick a date and time." };
+  if (Date.parse(starts) + minutes * 60_000 < Date.now()) return { error: "That time has already passed." };
+  if (audience !== "all" && !(await getSquad(audience))) return { error: "That squad doesn't exist." };
+  if (link && !/^https:\/\/\S+$/.test(link)) return { error: "The link must start with https://" };
+  if (!link) link = jitsiLink();
+  const live = await createLive({ title, starts_at: starts, minutes, link: link.slice(0, 500), audience });
+  after(async () => {
+    const who = (await listClients()).filter((c) => audience === "all" || c.squad_id === audience);
+    await Promise.all(who.map((c) => pushClient(c.id, { title: `📅 Live: ${live.title}`, body: `${liveWhen(live.starts_at)}. Tap to see it.`, url: "/app", tag: `live-${live.id}` })));
+  });
+  revalidatePath("/coach/live");
+  return { error: "" };
+}
+
+export async function removeLive(form: FormData) {
+  await requireCoach();
+  await deleteLive(String(form.get("live")));
+  revalidatePath("/coach/live");
+}
+
+// ---------- AI drafts (the coach always checks before anything is sent) ----------
+export async function aiDraftPlan(id: string): Promise<{ program?: Program; coachNotes?: string; error?: string }> {
+  await requireCoach();
+  const [sub, c] = await Promise.all([getSubmission(id), getClient(id)]);
+  if (!sub || !c) return { error: "Client not found." };
+  const videos = Object.keys(await videoMap());
+  const r = await draftPlan(sub, c.program, videos);
+  return r.ok ? { program: r.value.program, coachNotes: r.value.coachNotes } : { error: r.error };
+}
+
+export async function aiDraftReply(id: string, logId: string): Promise<{ text?: string; error?: string }> {
+  await requireCoach();
+  const sub = await getSubmission(id);
+  if (!sub) return { error: "Client not found." };
+  const [logs, chat] = await Promise.all([logsFor(id), messagesFor(id)]);
+  const checkin = logs.find((l) => l.id === logId && l.kind === "checkin") as Log<CheckinData> | undefined;
+  if (!checkin) return { error: "Check-in not found." };
+  const workouts = logs.filter((l) => l.kind === "workout") as Log<WorkoutData>[];
+  const r = await draftReply(sub, checkin, statsFrom(sub, logs), workouts, chat);
+  return r.ok ? { text: r.value } : { error: r.error };
 }

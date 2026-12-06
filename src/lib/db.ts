@@ -120,5 +120,8 @@ export async function removeClientEverywhere(id: string): Promise<void> {
   if (usingSupabase) return; // on delete cascade does it
   await remove("logs", { client_id: id });
   await remove("messages", { client_id: id });
+  await remove("push_subs", { client_id: id });
+  await remove("cheers", { from_id: id });
+  await remove("cheers", { to_id: id });
   await remove("clients", { id });
 }

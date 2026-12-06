@@ -13,6 +13,7 @@ import DeleteButton from "../DeleteButton";
 import AppSection from "./AppSection";
 
 export const instant = false;
+export const maxDuration = 120; // AI drafts can take ~30-60 s
 export const metadata: Metadata = { title: "Assessment", robots: { index: false } };
 
 function show(f: Field, a: Answers): string {

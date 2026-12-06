@@ -1,6 +1,7 @@
 import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
+import { connection } from "next/server";
 import { redirect } from "next/navigation";
 
 // One coach, one password (COACH_PASSWORD). After login the browser keeps a
@@ -52,6 +53,7 @@ export async function isCoach(): Promise<boolean> {
   if (!raw) return false;
   const [exp, sig] = raw.split(".");
   if (!exp || !sig || !safeEqual(sig, sign(`s:${exp}`))) return false;
+  await connection(); // the clock is read per request, never while prerendering
   return Number(exp) > Date.now() / 1000;
 }
 

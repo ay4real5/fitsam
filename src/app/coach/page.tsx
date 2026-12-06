@@ -6,6 +6,7 @@ import { allLogs, listClients, statsFrom, ukDay, unreadFrom, type CheckinData, t
 import { STEPS, labelFor } from "@/lib/questions";
 import { TEMPLATES, waText } from "@/lib/templates";
 import CoachHeader from "@/components/CoachHeader";
+import PushButton from "@/components/PushButton";
 import { reviewCheckin } from "./actions";
 
 export const instant = false;
@@ -75,6 +76,10 @@ export default async function CoachToday() {
       {!usingSupabase && (
         <p className="mt-3 rounded-lg bg-warn/15 p-2 text-xs text-warn">Test mode: saving to a local file.</p>
       )}
+
+      <div className="mt-4">
+        <PushButton who="coach" what="New leads, messages, check-ins and wins, the moment they happen." />
+      </div>
 
       <section className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
         {kpis.map(([v, k]) => (

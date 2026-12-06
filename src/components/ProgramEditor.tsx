@@ -1,16 +1,30 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { saveProgram } from "@/app/coach/actions";
+import { aiDraftPlan, saveProgram } from "@/app/coach/actions";
 import type { Program } from "@/lib/app";
 
 // The coach edits a client's plan: workouts (exercises + sets/reps), daily
 // targets and a note. The client's app updates as soon as it's saved.
 
-export default function ProgramEditor({ id, initial, names }: { id: string; initial: Program; names: string[] }) {
+export default function ProgramEditor({ id, initial, names, ai }: { id: string; initial: Program; names: string[]; ai: boolean }) {
   const [p, setP] = useState<Program>(() => structuredClone(initial));
   const [saved, setSaved] = useState<"" | "saving" | "saved" | "error">("");
   const [, start] = useTransition();
+  const [drafting, startDraft] = useTransition();
+  const [draft, setDraft] = useState<{ notes?: string; error?: string } | null>(null);
+
+  function aiDraft() {
+    setDraft(null);
+    startDraft(async () => {
+      const r = await aiDraftPlan(id);
+      if (r.program) {
+        setP(r.program);
+        setSaved("");
+        setDraft({ notes: r.coachNotes });
+      } else setDraft({ error: r.error ?? "The AI draft failed." });
+    });
+  }
 
   const edit = (fn: (draft: Program) => void) => {
     setP((cur) => {
@@ -37,6 +51,26 @@ export default function ProgramEditor({ id, initial, names }: { id: string; init
 
   return (
     <div className="space-y-4">
+      <div className="rounded-2xl border border-accent/40 bg-accent/5 p-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <button type="button" className="btn !py-2 text-sm" onClick={aiDraft} disabled={drafting || !ai}>
+            {drafting ? "Drafting… (about 30 s)" : "✨ Draft with AI"}
+          </button>
+          <p className="min-w-0 flex-1 text-xs text-muted">
+            {ai
+              ? "Claude reads their assessment and your video library and drafts a plan here. Nothing changes for them until you press Save plan."
+              : "AI drafts are off: add ANTHROPIC_API_KEY in Vercel to turn them on."}
+          </p>
+        </div>
+        {draft?.error && <p role="alert" className="mt-2 text-sm text-warn">{draft.error}</p>}
+        {draft?.notes !== undefined && (
+          <div className="mt-2 text-sm">
+            <p className="font-semibold text-accent">AI draft loaded below: not saved yet. Check it, edit it, then Save plan.</p>
+            {draft.notes && <p className="mt-1 whitespace-pre-line text-muted">Why: {draft.notes}</p>}
+          </div>
+        )}
+      </div>
+
       <datalist id="exercise-names">
         {names.map((n) => (
           <option key={n} value={n} />

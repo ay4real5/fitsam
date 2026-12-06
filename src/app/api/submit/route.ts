@@ -2,6 +2,8 @@ import { cleanAnswers, healthFlag } from "@/lib/questions";
 import { createSubmission, PHOTO_SLOTS, type PhotoFile } from "@/lib/store";
 import { notifyCoach } from "@/lib/email";
 import { planPath } from "@/lib/linktoken";
+import { pushCoach } from "@/lib/push";
+import { after } from "next/server";
 
 const MAX_PHOTO_BYTES = 2 * 1024 * 1024; // the form shrinks photos to ~300 KB first
 
@@ -74,6 +76,7 @@ export async function POST(req: Request) {
     );
     const site = process.env.SITE_URL?.replace(/\/$/, "") || new URL(req.url).origin;
     await notifyCoach(sub, site).catch((e) => console.error("[notify]", e));
+    after(() => pushCoach({ title: `🆕 New lead: ${sub.name}`, body: sub.health_flag ? "Health check said yes: GP check first." : "Reply fast: it wins clients.", url: `/coach/${sub.id}` }));
     return Response.json({ ok: true, next: planPath(sub.id) });
   } catch (e) {
     console.error("[submit]", e);

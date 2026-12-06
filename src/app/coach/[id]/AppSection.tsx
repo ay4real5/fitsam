@@ -8,6 +8,8 @@ import type { Submission } from "@/lib/store";
 import ProgramEditor from "@/components/ProgramEditor";
 import ChatThread from "@/components/ChatThread";
 import AutoRefresh from "@/components/AutoRefresh";
+import CheckinReply from "@/components/CheckinReply";
+import { aiReady } from "@/lib/ai";
 import { coachSend, giveAccess, newLink, reviewCheckin } from "../actions";
 
 const FACE = ["", "😫", "😕", "🙂", "😃", "⚡"];
@@ -85,7 +87,7 @@ export default async function AppSection({ sub }: { sub: Submission }) {
         <h2 className="font-display text-2xl">Their plan</h2>
         <p className="text-sm text-muted">Changes show in their app straight away.</p>
         <div className="mt-3">
-          <ProgramEditor id={sub.id} initial={client.program} names={names} />
+          <ProgramEditor id={sub.id} initial={client.program} names={names} ai={aiReady} />
         </div>
       </section>
 
@@ -106,11 +108,14 @@ export default async function AppSection({ sub }: { sub: Submission }) {
               {c.data.wins && <p className="mt-1 text-sm">✓ {c.data.wins}</p>}
               {c.data.struggles && <p className="text-sm text-muted">✗ {c.data.struggles}</p>}
               {!c.reviewed && (
-                <form action={reviewCheckin} className="mt-2">
-                  <input type="hidden" name="log" value={c.id} />
-                  <input type="hidden" name="id" value={sub.id} />
-                  <button className="btn !px-4 !py-1.5 text-sm">✓ Mark reviewed</button>
-                </form>
+                <>
+                  <CheckinReply id={sub.id} logId={c.id} first={first} ai={aiReady} />
+                  <form action={reviewCheckin} className="mt-2">
+                    <input type="hidden" name="log" value={c.id} />
+                    <input type="hidden" name="id" value={sub.id} />
+                    <button className="text-sm text-muted underline">Mark reviewed without replying</button>
+                  </form>
+                </>
               )}
             </li>
           ))}

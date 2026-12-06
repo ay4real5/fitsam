@@ -13,6 +13,11 @@ import {
   type WorkoutData,
 } from "@/lib/app";
 import { requireClient } from "@/lib/clientauth";
+import { after } from "next/server";
+import { pushClient, pushCoach } from "@/lib/push";
+import { addCheer, shortName } from "@/lib/social";
+import { getClient } from "@/lib/app";
+import { summaryText, type FormSummary } from "@/lib/reps";
 
 const num = (v: unknown, min: number, max: number): number | null => {
   const n = typeof v === "number" ? v : Number(v);
@@ -37,6 +42,7 @@ export async function finishWorkout(raw: WorkoutData): Promise<{ streak: number;
   };
   await addLog(client.id, "workout", data);
   const stats = statsFrom(sub, await logsFor(client.id));
+  after(() => pushCoach({ title: `🏆 ${sub.name} finished a workout`, body: `${data.title}${data.minutes ? ` · ${data.minutes} min` : ""} · ${stats.workoutsThisWeek}/${stats.weeklyTarget} this week`, url: `/coach/${client.id}` }));
   revalidatePath("/app");
   return { streak: stats.streak, total: stats.workoutsTotal, week: stats.workoutsThisWeek, target: stats.weeklyTarget };
 }
@@ -49,7 +55,7 @@ export async function setHabit(key: keyof HabitData, value: boolean) {
 }
 
 export async function submitCheckin(form: FormData) {
-  const { client } = await requireClient();
+  const { client, sub } = await requireClient();
   const data: CheckinData = {
     weight: num(form.get("weight"), 30, 300) ?? undefined,
     energy: num(form.get("energy"), 1, 5) ?? undefined,
@@ -59,12 +65,51 @@ export async function submitCheckin(form: FormData) {
     struggles: text(form.get("struggles"), 600),
   };
   await addLog(client.id, "checkin", data);
+  after(() => pushCoach({ title: `📋 ${sub.name} sent a check-in`, body: [data.weight ? `${data.weight} kg` : "", data.wins ? `✓ ${data.wins}` : ""].filter(Boolean).join(" · ").slice(0, 140) || "Tap to review", url: `/coach/${client.id}#checkins` }));
   revalidatePath("/app");
   redirect("/app/progress?checkin=1");
 }
 
 export async function sendFromClient(form: FormData) {
-  const { client } = await requireClient();
-  await sendMessage(client.id, "client", String(form.get("body") ?? ""));
+  const { client, sub } = await requireClient();
+  const body = String(form.get("body") ?? "").trim();
+  await sendMessage(client.id, "client", body);
+  if (body) after(() => pushCoach({ title: `💬 ${sub.name}`, body: body.slice(0, 140), url: `/coach/${client.id}#chat`, tag: `chat-${client.id}` }));
   revalidatePath("/app/chat");
+}
+
+/** 👏 a squad mate: once a day each. */
+export async function cheer(toId: string): Promise<{ ok: boolean }> {
+  const { client, sub } = await requireClient();
+  if (toId === client.id || !client.squad_id) return { ok: false };
+  const to = await getClient(toId);
+  if (!to || to.squad_id !== client.squad_id) return { ok: false };
+  if (!(await addCheer(client.id, toId))) return { ok: false };
+  after(() => pushClient(toId, { title: `👏 ${shortName(sub)} cheered you on!`, body: "Keep going. Your squad sees you.", url: "/app/squad" }));
+  revalidatePath("/app/squad");
+  return { ok: true };
+}
+
+/** A camera form check: the counts only (the video never leaves the phone). */
+export async function saveFormCheck(raw: FormSummary): Promise<{ ok: boolean }> {
+  const { client, sub } = await requireClient();
+  const kind = raw?.exercise === "pushup" ? "pushup" : "squat";
+  const n = (v: unknown, max: number) => Math.max(0, Math.min(max, Math.round(Number(v) || 0)));
+  const data: FormSummary = {
+    exercise: kind,
+    reps: n(raw?.reps, 500),
+    good: n(raw?.good, 500),
+    seconds: n(raw?.seconds, 3600),
+    faults: Object.fromEntries(
+      Object.entries(raw?.faults ?? {})
+        .filter(([k]) => ["shallow", "knees", "hips", "halfway"].includes(k))
+        .map(([k, v]) => [k, n(v, 500)]),
+    ),
+  };
+  if (!data.reps) return { ok: false };
+  await addLog(client.id, "formcheck", data);
+  await sendMessage(client.id, "client", summaryText(data));
+  after(() => pushCoach({ title: `📹 ${sub.name}: form check`, body: summaryText(data).slice(0, 140), url: `/coach/${client.id}#chat` }));
+  revalidatePath("/app");
+  return { ok: true };
 }
