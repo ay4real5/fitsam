@@ -26,8 +26,10 @@ function safeEqual(a: string, b: string): boolean {
 export function passwordMatches(input: string): boolean {
   const pw = process.env.COACH_PASSWORD;
   if (!pw) return false;
+  // Forgive copy-paste spaces and phone auto-capitals: compare trimmed + lowercase.
   // Compare HMACs so the lengths always match.
-  return safeEqual(sign(`pw:${input}`), sign(`pw:${pw}`));
+  const norm = (s: string) => s.trim().toLowerCase();
+  return safeEqual(sign(`pw:${norm(input)}`), sign(`pw:${norm(pw)}`));
 }
 
 export async function startSession() {

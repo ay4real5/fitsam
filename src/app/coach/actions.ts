@@ -11,7 +11,7 @@ let tries: number[] = [];
 export async function login(_prev: { error: string }, form: FormData): Promise<{ error: string }> {
   const now = Date.now();
   tries = tries.filter((t) => now - t < 15 * 60_000);
-  if (tries.length >= 10) return { error: "Too many tries. Wait 15 minutes." };
+  if (tries.length >= 10) return { error: "Too many wrong tries. Wait 15 minutes, then try again." };
   if (!process.env.COACH_PASSWORD) return { error: "COACH_PASSWORD isn't set on the server yet." };
   if (!passwordMatches(String(form.get("password") ?? ""))) {
     tries.push(now);

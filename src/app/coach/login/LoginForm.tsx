@@ -10,7 +10,7 @@ export default function LoginForm() {
       <label htmlFor="password" className="block text-sm text-muted">
         Coach password
       </label>
-      <input id="password" name="password" type="password" autoComplete="current-password" className="field" required />
+      <input id="password" name="password" type="password" autoComplete="current-password" autoCapitalize="none" autoCorrect="off" spellCheck={false} className="field" required />
       {state.error && (
         <p role="alert" className="text-sm text-red-400">
           {state.error}
