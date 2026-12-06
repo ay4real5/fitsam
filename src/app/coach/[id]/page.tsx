@@ -10,6 +10,7 @@ import { showHeight, showLength, showWeight } from "@/lib/units";
 import { when, whatsappLink } from "@/lib/contact";
 import { updateStatus } from "../actions";
 import DeleteButton from "../DeleteButton";
+import AppSection from "./AppSection";
 
 export const instant = false;
 export const metadata: Metadata = { title: "Assessment", robots: { index: false } };
@@ -38,7 +39,7 @@ export default async function Assessment({ params }: PageProps<"/coach/[id]">) {
   return (
     <main className="mx-auto w-full max-w-3xl px-4 py-5">
       <Link href="/coach" className="text-sm text-muted">
-        ← All assessments
+        ← Coach home
       </Link>
 
       <h1 className="font-display mt-4 text-4xl">{s.name}</h1>
@@ -92,6 +93,10 @@ export default async function Assessment({ params }: PageProps<"/coach/[id]">) {
           </button>
         ))}
       </form>
+
+      <AppSection sub={s} />
+
+      <h2 className="font-display mt-10 text-3xl">Assessment</h2>
 
       {s.photos.length > 0 && (
         <section className="mt-6">

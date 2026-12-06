@@ -9,6 +9,9 @@ The link for the coach's Instagram bio. People take a free 8-step assessment, an
 | `/thanks` | Confirmation. Later: pick a plan and pay |
 | `/coach` | Coach dashboard (password) |
 | `/privacy` | UK GDPR notice |
+| `/plan/<id>` | Their free starter week + packages (private link) |
+| `/app` | **Client app**: today's workout, habits, check-in, progress, chat. Installable ("Add to Home Screen") |
+| `/coach` | **Coach**: Today ("Needs you"), Leads, Clients, Videos |
 
 To rebrand, change the name, colours and tagline in `src/lib/brand.ts` and the logo in `src/components/Logo.tsx`.
 To add or change a question, edit `src/lib/questions.ts`. The form, the checks and the dashboard all follow it.
@@ -22,7 +25,7 @@ npm run dev                  # http://localhost:3000
 Without Supabase keys, entries are saved to `.data/` (local testing only).
 
 ## Go live (Vercel)
-1. **Supabase**: create a project in the London region. In the SQL Editor, run `supabase/schema.sql`. Copy the Project URL and the **secret** key.
+1. **Supabase**: create a project in the London region. In the SQL Editor, run `supabase/schema.sql`, then `supabase/002_app.sql`. Copy the Project URL and the **secret** key.
 2. **Resend**: create an API key. Before a domain is verified it only emails the Resend account's own address.
 3. **Vercel**: import the repo and add `COACH_PASSWORD`, `SESSION_SECRET`, `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `RESEND_API_KEY`, `COACH_EMAIL` and `SITE_URL`. Deploy.
 4. Put the URL in the Instagram bio. Test it from the Instagram app itself.

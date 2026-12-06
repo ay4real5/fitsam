@@ -43,6 +43,11 @@ const SESSIONS: { title: string; focus: string; moves: string[] }[] = [
   { title: "Day 3", focus: "Full body: strength & core", moves: ["lunge", "press", "hinge", "pull", "core3", "squat", "push"] },
 ];
 
+/** Every exercise name the starter plans can use (for the coach's video library). */
+export function libraryNames(): string[] {
+  return [...new Set(Object.values(LIBRARY).flatMap((opts) => opts.map(([, name]) => name)))].sort();
+}
+
 function kitFrom(a: Answers): Set<Kit> {
   const kit = new Set<Kit>(["body"]);
   if (a.place === "gym" || a.place === "both") kit.add("gym");

@@ -70,6 +70,10 @@ export default function Home() {
         </ol>
       </section>
 
+      <Link href="/app" className="mt-8 block rounded-2xl border border-line bg-surface p-4 text-center text-sm">
+        Already a client? <b className="text-accent">Open your app →</b>
+      </Link>
+
       <footer className="mt-auto pt-12 text-center text-xs text-muted">
         © {brand.name} ·{" "}
         <Link href="/privacy" className="underline">

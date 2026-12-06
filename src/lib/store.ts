@@ -37,7 +37,7 @@ export type Submission = {
 export type NewSubmission = Omit<Submission, "id" | "created_at" | "status" | "photos">;
 export type PhotoFile = { slot: PhotoSlot; bytes: Uint8Array; type: string };
 
-const SB_URL = process.env.SUPABASE_URL?.replace(/\/$/, "");
+export const SB_URL = process.env.SUPABASE_URL?.replace(/\/$/, "");
 const SB_KEY = process.env.SUPABASE_SECRET_KEY;
 const BUCKET = process.env.SUPABASE_BUCKET || "intake-photos";
 const TABLE = "submissions";
@@ -51,7 +51,7 @@ function sbHeaders(extra: Record<string, string> = {}): Record<string, string> {
   return h;
 }
 
-async function sb(pathAndQuery: string, init: RequestInit = {}): Promise<Response> {
+export async function sb(pathAndQuery: string, init: RequestInit = {}): Promise<Response> {
   const res = await fetch(`${SB_URL}${pathAndQuery}`, {
     ...init,
     headers: { ...sbHeaders(), ...(init.headers as Record<string, string>) },
@@ -68,7 +68,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 export const isId = (id: string) => UUID_RE.test(id);
 
 // ---------- local fallback (dev only) ----------
-const DATA_DIR = path.join(process.cwd(), ".data");
+export const DATA_DIR = path.join(process.cwd(), ".data");
 const DB_FILE = path.join(DATA_DIR, "submissions.json");
 
 async function localAll(): Promise<Submission[]> {
